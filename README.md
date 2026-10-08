@@ -52,7 +52,7 @@ Commands whose intent Haiku couldn't work out are marked `NOT SURE` so they can 
 5. `just evaluate exp2` produces summary statistics of the classifier results on the test dataset.
 
 ### Results
-* Accuracy: 77%
+* Accuracy: 77%. ~64% if you put back in AI/human agreements. 
 * AUC: 0.85
 
 Caveats:
