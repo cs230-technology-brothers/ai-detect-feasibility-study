@@ -11,6 +11,14 @@ using a sampling of [nl2bash](https://github.com/TellinaTool/nl2bash/blob/master
 
 Take another sample of bash commands from my Z Shell histories on an Ubuntu 26.04 machine and a MacBook Pro.
 
+Steps:
+1. `just download` fetches the [Qwen3-Embedding-8B](https://huggingface.co/Qwen/Qwen3-Embedding-8B) embedding model.
+2. `just prepare exp1` removes duplicates and creates a stratified 80/20 split in `prepared/train_exp1.tsv` and `prepared/test_exp1.tsv`.
+3. `just train exp1` creates embeddings and trains a linear classifier, saved to `models/clf_exp1.joblib`. It runs `just prepare exp1` first if needed.
+4. `just evaluate exp1` prints accuracy and a classification report on the test set and saves `reports/roc_exp1.png`, `reports/confusion_matrix_exp1.png`, and `reports/misclassified_exp1.tsv`.
+    It runs `just train exp1` first if no model exists. Pass `--no-show` to skip opening the plot windows.
+
+
 Results: 
 * Accuracy: 97%
 * AUC: 0.99
@@ -32,10 +40,11 @@ Major weakness:
 
 
 Steps: 
-1. `just describe` uses Haiku to write `data/exp2_descriptions.tsv` (`command`, `description`).
+1. `just describe exp2` translates the human shell commands in `data/zsh_history*.cm` to natural language, using Haiku. The output is `data/descriptions_exp2.tsv` (`command`, `description`).
 Commands whose intent Haiku couldn't work out are marked `NOT SURE` so they can be filled in by hand.
 2. `just translate exp2` uses the result of the previous step to translate the natural language descriptions (other than the `NOT SURE` entries) back into shell code. This will be saved into `data/translations_exp2.tsv` with 3 columns: the natural language description, the human's command, and the AI's (Haiku's) command. 
 3. `just prepare exp2` converts the previous step's output into something suitable for training, in the same format as Experiment 1, where the first column has the label (`human` or `ai`) and the second column is the shell command. 
-    These will be saved to `test_exp2.tsv` and `train_exp2.tsv`, where the test set has 20% of examples held out.
+    These will be saved to `prepared/train_exp2.tsv` and `prepared/test_exp2.tsv`, where the test set has 20% of the tasks held out.
+    The split is by task, so a task's human and AI commands are always on the same side. Pairs where Haiku reproduced the human's command exactly, or where a command shows up in both classes, are dropped.
 4. `just train exp2` creates embeddings and trains a linear classifier on the previously prepared training data. 
 5. `just evaluate exp2` produces summary statistics of the classifier results on the test dataset.

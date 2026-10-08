@@ -15,8 +15,7 @@ from ai_detect.data import DATA_DIR, HUMAN_FILES, _dedup, _read_lines
 MODEL = "claude-haiku-5-5"
 CONCURRENCY = 8
 NOT_SURE = "NOT SURE"
-CACHE_PATH = Path("cache/descriptions.jsonl")
-OUT_PATH = DATA_DIR / "exp2_descriptions.tsv"
+EXPERIMENTS = ["exp2"]
 
 SYSTEM = """\
 You turn shell commands from a developer's zsh history into the natural-language task the developer was trying to do.
@@ -41,10 +40,19 @@ def _load_commands() -> list[str]:
     return _dedup(_read_lines(HUMAN_FILES))
 
 
-def _load_cache() -> dict[str, str]:
-    if not CACHE_PATH.exists():
+def _cache_path(experiment: str) -> Path:
+    return Path(f"cache/descriptions_{experiment}.jsonl")
+
+
+def _out_path(experiment: str) -> Path:
+    return DATA_DIR / f"descriptions_{experiment}.tsv"
+
+
+def _load_cache(experiment: str) -> dict[str, str]:
+    path = _cache_path(experiment)
+    if not path.exists():
         return {}
-    with CACHE_PATH.open(encoding="utf-8") as f:
+    with path.open(encoding="utf-8") as f:
         return {row["command"]: row["description"] for row in map(json.loads, f)}
 
 
@@ -68,17 +76,18 @@ async def _describe(client: anthropic.AsyncAnthropic, sem: asyncio.Semaphore, cm
     return cmd, parsed.description.strip()
 
 
-async def _run(limit: int | None) -> None:
+async def _run(experiment: str, limit: int | None) -> None:
     commands = _load_commands()
-    cache = _load_cache()
+    cache = _load_cache(experiment)
     todo = [cmd for cmd in commands if cmd not in cache][:limit]
     print(f"{len(commands)} unique commands, {len(cache)} cached, describing {len(todo)}")
 
-    CACHE_PATH.parent.mkdir(exist_ok=True)
+    path = _cache_path(experiment)
+    path.parent.mkdir(exist_ok=True)
     sem = asyncio.Semaphore(CONCURRENCY)
     async with anthropic.AsyncAnthropic() as client:
         tasks = [_describe(client, sem, cmd) for cmd in todo]
-        with CACHE_PATH.open("a", encoding="utf-8") as f:
+        with path.open("a", encoding="utf-8") as f:
             for done, task in enumerate(asyncio.as_completed(tasks), 1):
                 cmd, description = await task
                 f.write(json.dumps({"command": cmd, "description": description}) + "\n")
@@ -87,8 +96,8 @@ async def _run(limit: int | None) -> None:
                     print(f"  {done}/{len(todo)}")
 
 
-def _write_tsv(cache: dict[str, str], commands: list[str]) -> None:
-    with OUT_PATH.open("w", newline="", encoding="utf-8") as f:
+def _write_tsv(out_path: Path, cache: dict[str, str], commands: list[str]) -> None:
+    with out_path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f, delimiter="\t")
         writer.writerow(["command", "description"])
         writer.writerows((cmd, cache[cmd]) for cmd in commands if cmd in cache)
@@ -96,16 +105,18 @@ def _write_tsv(cache: dict[str, str], commands: list[str]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("experiment", choices=EXPERIMENTS)
     parser.add_argument("--limit", type=int, help="describe at most this many uncached commands")
     args = parser.parse_args()
     load_dotenv()
-    asyncio.run(_run(args.limit))
+    asyncio.run(_run(args.experiment, args.limit))
     commands = _load_commands()
-    cache = _load_cache()
-    _write_tsv(cache, commands)
+    cache = _load_cache(args.experiment)
+    out_path = _out_path(args.experiment)
+    _write_tsv(out_path, cache, commands)
     written = [cmd for cmd in commands if cmd in cache]
     unsure = sum(cache[cmd] == NOT_SURE for cmd in written)
-    print(f"Wrote {len(written)} rows ({unsure} {NOT_SURE}) to {OUT_PATH}")
+    print(f"Wrote {len(written)} rows ({unsure} {NOT_SURE}) to {out_path}")
 
 
 if __name__ == "__main__":

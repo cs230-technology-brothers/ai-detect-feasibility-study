@@ -32,7 +32,7 @@ def _cache_path(experiment: str) -> Path:
 
 def _load_descriptions(experiment: str) -> list[tuple[str, str]]:
     """Return (human command, description) pairs, skipping descriptions Haiku wasn't sure about."""
-    with (DATA_DIR / f"{experiment}_descriptions.tsv").open(newline="", encoding="utf-8") as f:
+    with (DATA_DIR / f"descriptions_{experiment}.tsv").open(newline="", encoding="utf-8") as f:
         rows = csv.DictReader(f, delimiter="\t")
         return [(row["command"], row["description"]) for row in rows if row["description"] != NOT_SURE]
 

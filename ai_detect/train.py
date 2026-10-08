@@ -1,5 +1,6 @@
 """Train a linear classifier on command embeddings."""
 
+import argparse
 from pathlib import Path
 
 import joblib
@@ -7,14 +8,20 @@ from sklearn.linear_model import LogisticRegressionCV
 from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from ai_detect.data import SEED, split
+from ai_detect.data import EXPERIMENTS, SEED, load_prepared
 from ai_detect.embed import embed
 
-MODEL_PATH = Path("models/clf.joblib")
+
+def model_path(experiment: str) -> Path:
+    return Path(f"models/clf_{experiment}.joblib")
 
 
 def main() -> None:
-    x_train, _, y_train, _ = split()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("experiment", choices=EXPERIMENTS)
+    args = parser.parse_args()
+
+    x_train, y_train = load_prepared(args.experiment, "train")
     features = embed(x_train)
     clf: Pipeline = make_pipeline(
         StandardScaler(),
@@ -22,9 +29,10 @@ def main() -> None:
     )
     clf.fit(features, y_train)
     print(f"Trained on {len(y_train)} examples, chosen C={clf[-1].C_[0]:.4g}")
-    MODEL_PATH.parent.mkdir(exist_ok=True)
-    joblib.dump(clf, MODEL_PATH)
-    print(f"Saved {MODEL_PATH}")
+    path = model_path(args.experiment)
+    path.parent.mkdir(exist_ok=True)
+    joblib.dump(clf, path)
+    print(f"Saved {path}")
 
 
 if __name__ == "__main__":

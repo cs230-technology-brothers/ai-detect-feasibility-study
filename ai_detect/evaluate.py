@@ -14,9 +14,9 @@ from sklearn.metrics import (
     confusion_matrix,
 )
 
-from ai_detect.data import AI, HUMAN, split
+from ai_detect.data import AI, EXPERIMENTS, HUMAN, load_prepared
 from ai_detect.embed import embed
-from ai_detect.train import MODEL_PATH
+from ai_detect.train import model_path
 
 REPORT_DIR = Path("reports")
 LABELS = [HUMAN, AI]
@@ -24,12 +24,16 @@ NAMES = ["human", "AI"]
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("experiment", choices=EXPERIMENTS)
     parser.add_argument("--no-show", action="store_true", help="save plots without opening a window")
     args = parser.parse_args()
 
-    _, x_test, _, y_test = split()
-    clf = joblib.load(MODEL_PATH)
+    x_test, y_test = load_prepared(args.experiment, "test")
+    clf = joblib.load(model_path(args.experiment))
+    roc_path = REPORT_DIR / f"roc_{args.experiment}.png"
+    cm_path = REPORT_DIR / f"confusion_matrix_{args.experiment}.png"
+    misclassified_path = REPORT_DIR / f"misclassified_{args.experiment}.tsv"
     features = embed(x_test)
     pred = clf.predict(features)
     score = clf.predict_proba(features)[:, list(clf.classes_).index(AI)]
@@ -47,20 +51,20 @@ def main() -> None:
     roc = RocCurveDisplay.from_predictions(y_test, score, pos_label=AI, name="Qwen3-Embedding + LogReg")
     roc.ax_.plot([0, 1], [0, 1], linestyle="--", color="gray", linewidth=1)
     roc.ax_.set_title("ROC curve: AI vs. human shell commands")
-    roc.figure_.savefig(REPORT_DIR / "roc.png", dpi=150, bbox_inches="tight")
+    roc.figure_.savefig(roc_path, dpi=150, bbox_inches="tight")
 
     cmd = ConfusionMatrixDisplay(cm, display_labels=NAMES)
     cmd.plot(cmap="Blues", values_format="d")
     cmd.ax_.set_title("Confusion matrix (test set)")
-    cmd.figure_.savefig(REPORT_DIR / "confusion_matrix.png", dpi=150, bbox_inches="tight")
+    cmd.figure_.savefig(cm_path, dpi=150, bbox_inches="tight")
     misclassified = [(y, p, x) for x, y, p in zip(x_test, y_test, pred, strict=True) if y != p]
-    with (REPORT_DIR / "misclassified.tsv").open("w", newline="", encoding="utf-8") as f:
+    with misclassified_path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f, delimiter="\t")
         writer.writerow(["y", "y_hat", "command"])
         writer.writerows((NAMES[LABELS.index(y)], NAMES[LABELS.index(p)], x) for y, p, x in misclassified)
 
-    print(f"\nSaved {REPORT_DIR}/roc.png and {REPORT_DIR}/confusion_matrix.png")
-    print(f"Saved {len(misclassified)} misclassified commands to {REPORT_DIR}/misclassified.tsv")
+    print(f"\nSaved {roc_path} and {cm_path}")
+    print(f"Saved {len(misclassified)} misclassified commands to {misclassified_path}")
 
     if not args.no_show:
         plt.show()
