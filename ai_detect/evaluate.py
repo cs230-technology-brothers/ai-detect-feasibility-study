@@ -56,7 +56,7 @@ def main() -> None:
     misclassified = [(y, p, x) for x, y, p in zip(x_test, y_test, pred, strict=True) if y != p]
     with (REPORT_DIR / "misclassified.tsv").open("w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f, delimiter="\t")
-        writer.writerow(["expected", "actual", "command"])
+        writer.writerow(["y", "y_hat", "command"])
         writer.writerows((NAMES[LABELS.index(y)], NAMES[LABELS.index(p)], x) for y, p, x in misclassified)
 
     print(f"\nSaved {REPORT_DIR}/roc.png and {REPORT_DIR}/confusion_matrix.png")
