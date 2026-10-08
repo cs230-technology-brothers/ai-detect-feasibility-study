@@ -28,3 +28,7 @@ predict +commands:
 # Convert the shell commands into natural language so that Haiku can later turn them into bash.
 describe *args:
     uv run python -m ai_detect.describe "$@"
+
+# Translate the natural language descriptions back into shell commands with Haiku.
+translate *args:
+    uv run python -m ai_detect.translate "$@"
