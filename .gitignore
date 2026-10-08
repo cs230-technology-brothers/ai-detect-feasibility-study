@@ -6,3 +6,4 @@ cache/
 models/
 reports/
 .env
+.idea/
