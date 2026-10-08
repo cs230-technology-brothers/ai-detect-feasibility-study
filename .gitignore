@@ -5,3 +5,4 @@ prepared/
 cache/
 models/
 reports/
+.env

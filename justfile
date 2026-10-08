@@ -24,3 +24,6 @@ evaluate *args:
 
 predict +commands:
     uv run python -m ai_detect.predict "$@"
+
+describe *args:
+    uv run python -m ai_detect.describe "$@"

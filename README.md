@@ -30,4 +30,5 @@ Major weakness:
 * Now we have the same task, but two different entities interpreting them into shell code.
 * Ignore commands where we don't know the intent. 
 
-
+Step 1: `just describe` uses Haiku to write `data/exp2_descriptions.tsv` (`command`, `description`).
+Commands whose intent Haiku couldn't work out are marked `NOT SURE` so they can be filled in by hand.
