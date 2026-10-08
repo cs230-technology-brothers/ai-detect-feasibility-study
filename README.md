@@ -30,5 +30,12 @@ Major weakness:
 * Now we have the same task, but two different entities interpreting them into shell code.
 * Ignore commands where we don't know the intent. 
 
-Step 1: `just describe` uses Haiku to write `data/exp2_descriptions.tsv` (`command`, `description`).
+
+Steps: 
+1. `just describe` uses Haiku to write `data/exp2_descriptions.tsv` (`command`, `description`).
 Commands whose intent Haiku couldn't work out are marked `NOT SURE` so they can be filled in by hand.
+2. `just translate exp2` uses the result of the previous step to translate the natural language descriptions (other than the `NOT SURE` entries) back into shell code. This will be saved into `data/translations_exp2.tsv` with 3 columns: the natural language description, the human's command, and the AI's (Haiku's) command. 
+3. `just prepare exp2` converts the previous step's output into something suitable for training, in the same format as Experiment 1, where the first column has the label (`human` or `ai`) and the second column is the shell command. 
+    These will be saved to `test_exp2.tsv` and `train_exp2.tsv`, where the test set has 20% of examples held out.
+4. `just train exp2` creates embeddings and trains a linear classifier on the previously prepared training data. 
+5. `just evaluate exp2` produces summary statistics of the classifier results on the test dataset.

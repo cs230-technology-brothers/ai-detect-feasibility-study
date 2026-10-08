@@ -25,5 +25,6 @@ evaluate *args:
 predict +commands:
     uv run python -m ai_detect.predict "$@"
 
+# Convert the shell commands into natural language so that Haiku can later turn them into bash.
 describe *args:
     uv run python -m ai_detect.describe "$@"
