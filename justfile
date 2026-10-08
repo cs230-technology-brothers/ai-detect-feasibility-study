@@ -27,7 +27,8 @@ evaluate experiment *args:
     [ -f models/clf_{{experiment}}.joblib ] || just train {{experiment}}
     uv run python -m ai_detect.evaluate "$@"
 
-predict experiment +commands:
+# Score commands given as arguments, or start a REPL if none are given
+predict experiment *commands:
     uv run python -m ai_detect.predict "$@"
 
 # Convert the shell commands into natural language so that Haiku can later turn them into bash.

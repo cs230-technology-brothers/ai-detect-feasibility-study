@@ -23,9 +23,9 @@ Results:
 * Accuracy: 97%
 * AUC: 0.99
 
-Major weakness: 
+Caveats:
 * Dataset classes come from completely different distributions.
-* I culled both datasets of duplicate commands like `ls`. 
+* I culled both datasets of duplicate commands like `ls` which overstates the accuracy. 
 
 ![confusion_matrix_exp1.png](reports/confusion_matrix_exp1.png)
 ![roc_exp1.png](reports/roc_exp1.png)
@@ -48,3 +48,36 @@ Commands whose intent Haiku couldn't work out are marked `NOT SURE` so they can 
     The split is by task, so a task's human and AI commands are always on the same side. Pairs where Haiku reproduced the human's command exactly, or where a command shows up in both classes, are dropped.
 4. `just train exp2` creates embeddings and trains a linear classifier on the previously prepared training data. 
 5. `just evaluate exp2` produces summary statistics of the classifier results on the test dataset.
+
+### Results
+* Accuracy: 77%
+* AUC: 0.85
+
+Caveats:
+* There were only 556 training examples here and the embedding vectors are of length 4096 so we probably overfit the crap out of it.
+* This prunes training examples where the AI and human shell code for a given task is the same (like some simple `cd my-project`), so this inflates the accuracy a lot. 
+
+Haiku gives itself away by being consistently wrong on certain things, like using `huggingface-cli` instead of the correct `hf`.
+From `just predict`:
+```
+> hf download unsloth/mymodel
+P(AI)=0.116  hf download unsloth/mymodel
+> huggingface-cli download unsloth/mymodel
+P(AI)=0.936  huggingface-cli download unsloth/mymodel
+```
+
+The classifier keys off weird things like the home directory.  
+```
+> cd project
+P(AI)=0.169  cd project
+> cd ~/project
+P(AI)=0.872  cd ~/project
+```
+
+![confusion_matrix_exp2.png](reports/confusion_matrix_exp2.png)
+![roc_exp2.png](reports/roc_exp2.png)
+
+
+## Conclusion
+
+![meme.jpg](meme.jpg)

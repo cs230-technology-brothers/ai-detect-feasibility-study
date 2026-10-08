@@ -23,6 +23,13 @@ LABELS = [HUMAN, AI]
 NAMES = ["human", "AI"]
 
 
+def write_tsv(path: Path, rows: list[tuple[int, int, str]]) -> None:
+    with path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f, delimiter="\t")
+        writer.writerow(["y", "y_hat", "command"])
+        writer.writerows((NAMES[LABELS.index(y)], NAMES[LABELS.index(p)], x) for y, p, x in rows)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("experiment", choices=EXPERIMENTS)
@@ -34,6 +41,7 @@ def main() -> None:
     roc_path = REPORT_DIR / f"roc_{args.experiment}.png"
     cm_path = REPORT_DIR / f"confusion_matrix_{args.experiment}.png"
     misclassified_path = REPORT_DIR / f"misclassified_{args.experiment}.tsv"
+    all_path = REPORT_DIR / f"all_{args.experiment}.tsv"
     features = embed(x_test)
     pred = clf.predict(features)
     score = clf.predict_proba(features)[:, list(clf.classes_).index(AI)]
@@ -57,14 +65,14 @@ def main() -> None:
     cmd.plot(cmap="Blues", values_format="d")
     cmd.ax_.set_title("Confusion matrix (test set)")
     cmd.figure_.savefig(cm_path, dpi=150, bbox_inches="tight")
-    misclassified = [(y, p, x) for x, y, p in zip(x_test, y_test, pred, strict=True) if y != p]
-    with misclassified_path.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f, delimiter="\t")
-        writer.writerow(["y", "y_hat", "command"])
-        writer.writerows((NAMES[LABELS.index(y)], NAMES[LABELS.index(p)], x) for y, p, x in misclassified)
+    classified = [(y, p, x) for x, y, p in zip(x_test, y_test, pred, strict=True)]
+    misclassified = [(y, p, x) for y, p, x in classified if y != p]
+    write_tsv(misclassified_path, misclassified)
+    write_tsv(all_path, classified)
 
     print(f"\nSaved {roc_path} and {cm_path}")
     print(f"Saved {len(misclassified)} misclassified commands to {misclassified_path}")
+    print(f"Saved all {len(classified)} classified commands to {all_path}")
 
     if not args.no_show:
         plt.show()

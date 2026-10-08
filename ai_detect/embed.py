@@ -46,13 +46,13 @@ def _save_cache(cached: dict[str, np.ndarray]) -> None:
     np.savez(_cache_path(), texts=np.array(list(cached)), embeddings=np.stack(list(cached.values())))
 
 
-def embed(texts: list[str]) -> np.ndarray:
+def embed(texts: list[str], progress: bool = True) -> np.ndarray:
     """Return an (n, dim) array of normalized embeddings, computing only the uncached ones."""
     cached = _load_cache()
     missing = list(dict.fromkeys(t for t in texts if t not in cached))
     if missing:
         vectors = _model().encode(
-            missing, prompt=PROMPT, batch_size=BATCH_SIZE, normalize_embeddings=True, show_progress_bar=True
+            missing, prompt=PROMPT, batch_size=BATCH_SIZE, normalize_embeddings=True, show_progress_bar=progress
         )
         vectors = np.asarray(vectors, dtype=np.float32)
         for i, text in enumerate(missing):
