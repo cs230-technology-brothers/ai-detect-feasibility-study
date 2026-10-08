@@ -22,3 +22,12 @@ Major weakness:
 ![confusion_matrix_exp1.png](reports/confusion_matrix_exp1.png)
 ![roc_exp1.png](reports/roc_exp1.png)
 
+
+## Experiment 2: Same task, different entity responsible for shell code
+
+* Convert my shell commands into natural language with Haiku.
+* Use Haiku to convert the natural language into shell commands.
+* Now we have the same task, but two different entities interpreting them into shell code.
+* Ignore commands where we don't know the intent. 
+
+
